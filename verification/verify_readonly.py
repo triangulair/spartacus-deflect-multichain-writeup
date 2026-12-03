@@ -2,7 +2,7 @@
 """Standalone read-only JSON-RPC verifier for public incident ledgers (stdlib only).
 
 Defaults to --dry-run (zero network traffic). Pass --live to query whitelisted
-public RPC endpoints for rows with an explicit rpc_method.
+public RPC endpoints and assert receipt status, block numbers, and ERC-20 Transfers.
 """
 
 from __future__ import annotations
@@ -19,11 +19,6 @@ from typing import Any
 ALLOWED_RPCS: dict[str, str] = {
     "ethereum": "https://ethereum-rpc.publicnode.com",
     "fantom": "https://rpcapi.fantom.network",
-    "arbitrum": "https://arbitrum-one-rpc.publicnode.com",
-    "optimism": "https://optimism-rpc.publicnode.com",
-    "base": "https://base-rpc.publicnode.com",
-    "avalanche": "https://avalanche-c-chain-rpc.publicnode.com",
-    "bsc": "https://bsc-rpc.publicnode.com",
 }
 
 ERC20_TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
@@ -49,7 +44,7 @@ def build_rpc_request(row: dict[str, str], req_id: int) -> tuple[str, dict[str, 
         raise ValueError(f"Chain not in whitelisted public RPCs: {row.get('chain')}")
     target = row.get("address_or_hash", "").strip()
 
-    if method == "tx_receipt":
+    if method == "tx_receipt" or method.startswith("tx_receipt:"):
         payload = {"jsonrpc": "2.0", "id": req_id, "method": "eth_getTransactionReceipt", "params": [target]}
     elif method.startswith("erc20_balance:"):
         token_addr = method.split(":", 1)[1].strip()
@@ -57,8 +52,6 @@ def build_rpc_request(row: dict[str, str], req_id: int) -> tuple[str, dict[str, 
         payload = {"jsonrpc": "2.0", "id": req_id, "method": "eth_call", "params": [{"to": token_addr, "data": call_data}, "latest"]}
     elif method == "erc20_total_supply":
         payload = {"jsonrpc": "2.0", "id": req_id, "method": "eth_call", "params": [{"to": target, "data": "0x18160ddd"}, "latest"]}
-    elif method == "univ2_reserves":
-        payload = {"jsonrpc": "2.0", "id": req_id, "method": "eth_call", "params": [{"to": target, "data": "0x0902f1ac"}, "latest"]}
     else:
         raise ValueError(f"Unsupported rpc_method: {method}")
     return endpoint, payload
@@ -71,24 +64,46 @@ def post_json_rpc(endpoint: str, payload: dict[str, Any], timeout: int = 10) -> 
         return json.loads(resp.read().decode("utf-8"))
 
 
-def summarize_result(method: str, result: Any) -> str:
+def check_and_summarize(row: dict[str, str], result: Any) -> tuple[bool, str]:
+    method = row.get("rpc_method", "").strip()
     if result is None:
-        return "null (not found)"
-    if method == "tx_receipt" and isinstance(result, dict):
-        blk = int(result.get("blockNumber", "0x0"), 16)
-        status = result.get("status", "unknown")
+        return False, "null result (not found)"
+
+    if method == "tx_receipt" or method.startswith("tx_receipt:"):
+        if not isinstance(result, dict):
+            return False, f"unexpected receipt type: {type(result).__name__}"
+        status = str(result.get("status", "")).lower()
+        if status != "0x1":
+            return False, f"transaction failed or missing status={status or 'none'}"
+        actual_block = int(result.get("blockNumber", "0x0"), 16)
+        expected_blk = row.get("block_number", "").strip()
+        if expected_blk and actual_block != int(expected_blk):
+            return False, f"block mismatch: expected={expected_blk}, actual={actual_block}"
         logs = result.get("logs", [])
+        if method.startswith("tx_receipt:"):
+            parts = method.split(":")
+            if len(parts) != 3:
+                return False, f"invalid tx_receipt spec: {method}"
+            exp_token, exp_raw = parts[1].strip().lower(), int(parts[2].strip())
+            matched = any(
+                lg.get("address", "").lower() == exp_token
+                and lg.get("topics")
+                and lg["topics"][0].lower() == ERC20_TRANSFER_TOPIC
+                and int(lg.get("data", "0x0"), 16) == exp_raw
+                for lg in logs
+            )
+            if not matched:
+                return False, f"expected Transfer(token={exp_token}, raw={exp_raw}) not found in block={actual_block}"
+            return True, f"block={actual_block}, status=0x1, verified_transfer=({exp_token}, raw={exp_raw})"
         transfers = sum(1 for lg in logs if lg.get("topics") and lg["topics"][0].lower() == ERC20_TRANSFER_TOPIC)
-        return f"block={blk}, status={status}, erc20_transfers={transfers}"
+        return True, f"block={actual_block}, status=0x1, erc20_transfers={transfers}"
+
     if method.startswith("erc20_balance:") or method == "erc20_total_supply":
-        raw_int = int(str(result), 16)
-        return f"raw_uint256={raw_int} (18dec={raw_int / 1e18:,.4f})"
-    if method == "univ2_reserves" and isinstance(result, str) and len(result) >= 130:
-        clean = result.removeprefix("0x")
-        r0 = int(clean[0:64], 16)
-        r1 = int(clean[64:128], 16)
-        return f"reserve0={r0}, reserve1={r1}"
-    return str(result)[:120]
+        if not isinstance(result, str) or result in ("0x", ""):
+            return False, "empty eth_call response"
+        raw_int = int(result, 16)
+        return True, f"latest block raw_uint256={raw_int} (18dec={raw_int / 1e18:,.4f})"
+    return False, f"unsupported rpc_method: {method}"
 
 
 def main() -> int:
@@ -125,10 +140,7 @@ def main() -> int:
 
     failures = 0
     for row, endpoint, payload in planned:
-        row_id = row.get("id", "?")
-        chain = row.get("chain", "?")
-        rpc_method = row.get("rpc_method", "")
-        target = row.get("address_or_hash", "")
+        row_id, chain, rpc_method, target = row.get("id", "?"), row.get("chain", "?"), row.get("rpc_method", ""), row.get("address_or_hash", "")
         if not args.live:
             print(f"  [{row_id}] {chain} -> {endpoint} | {payload['method']} ({rpc_method}) | target={target}")
             continue
@@ -137,8 +149,12 @@ def main() -> int:
             if "error" in resp:
                 print(f"  FAIL [{row_id}] {chain} ({rpc_method}): {resp['error']}")
                 failures += 1
-            else:
-                print(f"  OK   [{row_id}] {chain} ({rpc_method}): {summarize_result(rpc_method, resp.get('result'))}")
+                continue
+            ok, summary = check_and_summarize(row, resp.get("result"))
+            prefix = "OK  " if ok else "FAIL"
+            print(f"  {prefix} [{row_id}] {chain} ({rpc_method}): {summary}")
+            if not ok:
+                failures += 1
         except (urllib.error.URLError, TimeoutError, ValueError) as exc:
             print(f"  FAIL [{row_id}] {chain} ({rpc_method}): {exc}")
             failures += 1
