@@ -1,0 +1,6 @@
+id,target,priority,status,action_en
+A01,Treasury,Urgent,Documented,"Publish a complete explorer-linked inventory of all treasury multisigs, active vaults, and off-UI LP contracts."
+A02,AMM Pools,Urgent,Documented,Withdraw healthy liquidity paired with bridge-impaired wrapped tokens via authorized governance to halt constant-product arbitrage drain.
+A03,Allowances,Important,Documented,Revoke residual ERC-20 allowances granted to impaired Multichain routers and deprecated helper contracts.
+A04,Multisig,Important,Documented,"Enforce publicly verifiable independent multisig signers, separate operational wallets from reserve custody, and document Read Contract fallbacks."
+A05,Legal Preservation,Important,Documented,Anchor every disputed flow to full transaction hashes and separate issuer-freezable assets (USDC) from non-freezable tokens (DAI).

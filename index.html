@@ -1,475 +1,206 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>On-chain treasury analysis methodology: Spartacus Deflect and Multichain (2023)</title>
-  <style>
-    :root {
-      color-scheme: light dark;
-      --bg: #f6f8fb;
-      --surface: #ffffff;
-      --surface-tint: #eef3f8;
-      --ink: #101926;
-      --ink-secondary: #394b61;
-      --ink-muted: #51637a;
-      --accent: #0f4c75;
-      --accent-hover: #093554;
-      --selection-bg: #cfe4f5;
-      --border: #d7e0eb;
-      --border-strong: #b8c7d9;
-      --code-bg: #edf2f7;
-      --shadow: 0 10px 30px rgba(16, 25, 38, 0.05);
-    }
-
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #0b111a;
-        --surface: #111a27;
-        --surface-tint: #172334;
-        --ink: #e7eef7;
-        --ink-secondary: #aec0d6;
-        --ink-muted: #8fa3bd;
-        --accent: #7cc4fa;
-        --accent-hover: #a8daff;
-        --selection-bg: #1f4568;
-        --border: #223146;
-        --border-strong: #324763;
-        --code-bg: #182536;
-        --shadow: 0 14px 36px rgba(0, 0, 0, 0.32);
-      }
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    html {
-      scroll-behavior: smooth;
-      scrollbar-color: var(--border-strong) var(--bg);
-    }
-
-    ::selection {
-      background: var(--selection-bg);
-      color: var(--ink);
-    }
-
-    body {
-      margin: 0;
-      padding: 2.5rem 1.25rem 4.5rem;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      font-size: 1rem;
-      line-height: 1.68;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    article {
-      max-width: 52rem;
-      margin: 0 auto;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      box-shadow: var(--shadow);
-      padding: 3rem 3.25rem;
-    }
-
-    header {
-      padding-bottom: 1.5rem;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 1.75rem;
-    }
-
-    h1 {
-      font-size: clamp(1.55rem, 2.6vw, 2.05rem);
-      line-height: 1.22;
-      letter-spacing: -0.022em;
-      text-wrap: balance;
-      margin: 0 0 0.85rem;
-      color: var(--ink);
-    }
-
-    .lede {
-      max-width: 68ch;
-      color: var(--ink-secondary);
-      font-size: 1.05rem;
-      margin: 0 0 1.15rem;
-    }
-
-    .meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.45rem 1.4rem;
-      font-size: 0.86rem;
-      color: var(--ink-muted);
-      font-variant-numeric: tabular-nums;
-    }
-
-    nav.toc {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.35rem 0.85rem;
-      padding: 0.7rem 0.95rem;
-      margin: 0 0 1.75rem;
-      background: var(--surface-tint);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      font-size: 0.85rem;
-    }
-
-    nav.toc span {
-      font-weight: 600;
-      color: var(--ink-secondary);
-    }
-
-    a {
-      color: var(--accent);
-      text-decoration-thickness: 1px;
-      text-underline-offset: 0.22em;
-      transition: color 140ms ease;
-    }
-
-    a:hover {
-      color: var(--accent-hover);
-    }
-
-    a:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 3px;
-      border-radius: 3px;
-    }
-
-    h2 {
-      font-size: 1.28rem;
-      line-height: 1.3;
-      letter-spacing: -0.015em;
-      text-wrap: balance;
-      margin: 2.6rem 0 0.75rem;
-      padding-bottom: 0.4rem;
-      border-bottom: 1px solid var(--border);
-    }
-
-    h3 {
-      font-size: 1.05rem;
-      line-height: 1.35;
-      text-wrap: balance;
-      margin: 1.75rem 0 0.5rem;
-      color: var(--ink);
-    }
-
-    p, li {
-      max-width: 70ch;
-      color: var(--ink-secondary);
-    }
-
-    p {
-      margin: 0 0 1rem;
-    }
-
-    ul, ol {
-      margin: 0 0 1.15rem;
-      padding-left: 1.35rem;
-    }
-
-    li {
-      margin-bottom: 0.5rem;
-    }
-
-    strong {
-      color: var(--ink);
-      font-weight: 600;
-    }
-
-    code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.86em;
-      background: var(--code-bg);
-      color: var(--ink);
-      padding: 0.12rem 0.34rem;
-      border-radius: 4px;
-      white-space: nowrap;
-    }
-
-    .scope-box {
-      background: var(--surface-tint);
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      padding: 1rem 1.2rem;
-      margin: 0 0 1.75rem;
-    }
-
-    .scope-box p {
-      margin: 0;
-      font-size: 0.94rem;
-      max-width: 72ch;
-    }
-
-    figure.diagram {
-      margin: 1.5rem 0 1.8rem;
-      padding: 1.15rem 1rem 0.9rem;
-      background: var(--surface-tint);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      overflow-x: auto;
-    }
-
-    figure.diagram svg {
-      display: block;
-      width: 100%;
-      min-width: 560px;
-      height: auto;
-      color: var(--ink);
-    }
-
-    figcaption {
-      margin-top: 0.65rem;
-      font-size: 0.83rem;
-      color: var(--ink-muted);
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-      margin: 1.15rem 0 1.5rem;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.91rem;
-      font-variant-numeric: tabular-nums;
-    }
-
-    th, td {
-      text-align: left;
-      padding: 0.7rem 0.8rem;
-      border: 1px solid var(--border);
-      vertical-align: top;
-      color: var(--ink-secondary);
-    }
-
-    th {
-      background: var(--code-bg);
-      color: var(--ink);
-      font-weight: 600;
-    }
-
-    th:nth-child(3),
-    td:nth-child(3) {
-      white-space: nowrap;
-    }
-
-    footer {
-      margin-top: 2.8rem;
-      padding-top: 1.1rem;
-      border-top: 1px solid var(--border);
-      font-size: 0.85rem;
-      color: var(--ink-muted);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 0.5rem 1rem;
-    }
-
-    @media (max-width: 680px) {
-      body {
-        padding: 1rem 0.65rem 2.5rem;
-      }
-      article {
-        padding: 1.5rem 1.25rem;
-      }
-    }
-
-    @media print {
-      body {
-        background: #ffffff;
-        padding: 0;
-      }
-      article {
-        box-shadow: none;
-        border: none;
-        padding: 0;
-        max-width: 100%;
-      }
-      nav.toc {
-        display: none;
-      }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>On-chain treasury incident follow-up: Spartacus Deflect and the Multichain bridge crisis (2022 to 2023)</title>
+<style>
+:root{
+  --canvas:#f6f8fb;--surface:#ffffff;--tint:#eef3f8;--tint-2:#e4ecf4;--ink:#101926;--secondary:#394b61;--muted:#51637a;
+  --accent:#0f4c75;--accent-ink:#ffffff;--rule:#d3dde8;--rule-strong:#b7c6d6;--code-bg:#eef3f8;--sel:#cfe3f5;
+  --note-bd:#9fbbd6;--note-bg:#eef4fa;--note-t:#0f4c75;
+  --imp-bd:#bcb0dc;--imp-bg:#f3f0fb;--imp-t:#4a2f8f;
+  --warn-bd:#dcc08a;--warn-bg:#fbf5e8;--warn-t:#6b4206;
+  --tip-bd:#9fcfb3;--tip-bg:#edf8f2;--tip-t:#155233;
+  --cau-bd:#e0a9a9;--cau-bg:#fcf0f0;--cau-t:#8a1c1c;
+  --b-proven-bg:#e1f3e8;--b-proven-fg:#14532d;--b-proven-bd:#a9d8bb;
+  --b-archive-bg:#eceff3;--b-archive-fg:#33404f;--b-archive-bd:#c5cdd7;
+  --b-lead-bg:#e7edfb;--b-lead-fg:#1e3a8a;--b-lead-bd:#b6c5ee;
+  --b-unv-bg:#fbf1dc;--b-unv-fg:#6b3d0a;--b-unv-bd:#e3c98f;
+  --b-urg-bg:#fde6e6;--b-urg-fg:#871818;--b-urg-bd:#eeb1b1;
+  --b-imp-bg:#fdebdd;--b-imp-fg:#7a2b0e;--b-imp-bd:#efbf9e;
+  --b-info-bg:#e3eff9;--b-info-fg:#0f4c75;--b-info-bd:#a9c8e2;
+  --serif:"Iowan Old Style","Charter","Source Serif Pro","Georgia",serif;
+  --sans:system-ui,-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+  --radius:8px;--measure:68ch;
+}
+@media (prefers-color-scheme:dark){:root{
+  --canvas:#0b111a;--surface:#111a27;--tint:#172334;--tint-2:#1d2b3f;--ink:#e7eef7;--secondary:#aec0d6;--muted:#8fa3bd;
+  --accent:#7cc4fa;--accent-ink:#0b111a;--rule:#223247;--rule-strong:#2f435c;--code-bg:#172334;--sel:#244a6b;
+  --note-bd:#2f5a80;--note-bg:#122336;--note-t:#9fd2fb;
+  --imp-bd:#55468a;--imp-bg:#1b1a33;--imp-t:#c9bcf5;
+  --warn-bd:#7a5a20;--warn-bg:#231d12;--warn-t:#f2cf8a;
+  --tip-bd:#2c6b4a;--tip-bg:#11251c;--tip-t:#97e0b8;
+  --cau-bd:#7d3434;--cau-bg:#2a1517;--cau-t:#f5aaaa;
+  --b-proven-bg:#12301f;--b-proven-fg:#9be6bb;--b-proven-bd:#2c6b4a;
+  --b-archive-bg:#1d2633;--b-archive-fg:#c3cfdd;--b-archive-bd:#36465a;
+  --b-lead-bg:#17224a;--b-lead-fg:#b7c8fb;--b-lead-bd:#34489a;
+  --b-unv-bg:#2c2110;--b-unv-fg:#f3d08c;--b-unv-bd:#7a5a20;
+  --b-urg-bg:#3a1416;--b-urg-fg:#ffb3b3;--b-urg-bd:#8a2b2f;
+  --b-imp-bg:#35190d;--b-imp-fg:#f9be9a;--b-imp-bd:#8a4524;
+  --b-info-bg:#112a40;--b-info-fg:#9fd2fb;--b-info-bd:#2f5a80;
+}}
+*,*::before,*::after{box-sizing:border-box}
+html{color-scheme:light dark;scrollbar-color:var(--rule-strong) var(--canvas);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--canvas);color:var(--ink);font:1.0625rem/1.7 var(--sans);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+::selection{background:var(--sel);color:var(--ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:3px}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.2em}
+a:hover{text-decoration-thickness:2px}
+article{max-width:58rem;margin:0 auto;padding:4.5rem 2rem 3rem}
+header{padding-bottom:2rem;margin-bottom:2rem;border-bottom:1px solid var(--rule)}
+h1,h2,h3{font-family:var(--serif);color:var(--ink);text-wrap:balance;font-weight:650;letter-spacing:-.01em}
+h1{font-size:clamp(2rem,1.4rem + 2.6vw,2.9rem);line-height:1.12;margin:0 0 1rem;max-width:24ch}
+h2{font-size:1.65rem;line-height:1.25;margin:3.25rem 0 .9rem;padding-top:.25rem;scroll-margin-top:1.5rem}
+h3{font-size:1.25rem;line-height:1.3;margin:2.25rem 0 .6rem;color:var(--ink);scroll-margin-top:1.5rem}
+.lede{font-size:1.24rem;line-height:1.55;color:var(--secondary);max-width:var(--measure);margin:0 0 1.5rem;text-wrap:pretty}
+.meta{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;font-size:.9rem;color:var(--muted)}
+.meta strong{color:var(--secondary);font-weight:600}
+.toc{background:var(--surface);border:1px solid var(--rule);border-radius:var(--radius);padding:1.25rem 1.5rem;margin:0 0 2.5rem;font-size:.95rem}
+.toc ol,.toc ul{margin:0;padding-left:1.25rem}
+.toc li{margin:.3rem 0;max-width:none}
+.toc a{color:var(--secondary);text-decoration:none}
+.toc a:hover{color:var(--accent);text-decoration:underline}
+main>*:first-child{margin-top:0}
+p,ul,ol,blockquote{max-width:var(--measure)}
+p{margin:0 0 1.1rem;text-wrap:pretty}
+ul,ol{margin:0 0 1.2rem;padding-left:1.4rem}
+li{margin:.35rem 0}
+li::marker{color:var(--muted)}
+strong{font-weight:650;color:var(--ink)}
+hr{border:0;border-top:1px solid var(--rule);margin:3rem 0}
+blockquote{margin:1.5rem 0;padding:1rem 1.25rem;background:var(--tint);border:1px solid var(--rule);border-radius:var(--radius);color:var(--secondary);font-family:var(--serif);font-size:1.08rem}
+blockquote p:last-child{margin-bottom:0}
+code{font-family:var(--mono);font-size:.86em;background:var(--code-bg);border:1px solid var(--rule);border-radius:4px;padding:.08em .35em;overflow-wrap:anywhere;word-break:break-word}
+pre{margin:1.25rem 0 1.5rem;padding:1rem 1.2rem;background:var(--code-bg);border:1px solid var(--rule);border-radius:var(--radius);overflow-x:auto;line-height:1.55;font-size:.88rem}
+pre code{background:none;border:0;padding:0;font-size:inherit;white-space:pre;overflow-wrap:normal;word-break:normal}
+.table-wrap{margin:1.5rem 0 2rem;overflow-x:auto;border:1px solid var(--rule);border-radius:var(--radius);background:var(--surface)}
+table{width:100%;border-collapse:collapse;font-size:.92rem;font-variant-numeric:tabular-nums}
+th,td{padding:.65rem .9rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--rule)}
+th{background:var(--tint);color:var(--secondary);font-weight:600;font-size:.85rem;white-space:nowrap}
+tbody tr:nth-child(even){background:color-mix(in srgb,var(--tint) 55%,var(--surface))}
+tbody tr:hover{background:var(--tint-2)}
+tbody tr:last-child td{border-bottom:0}
+td code{white-space:normal;overflow-wrap:anywhere;word-break:break-word;font-size:.84em;line-height:1.5}
+td.num,th.num{text-align:right}
+.callout{margin:1.5rem 0 1.75rem;padding:1rem 1.25rem;border:1px solid var(--note-bd);background:var(--note-bg);border-radius:var(--radius);max-width:var(--measure)}
+.callout>*:last-child{margin-bottom:0}
+.callout-title{display:block;font-weight:700;margin:0 0 .35rem;color:var(--note-t)}
+.callout-note{border-color:var(--note-bd);background:var(--note-bg)}.callout-note .callout-title{color:var(--note-t)}
+.callout-important{border-color:var(--imp-bd);background:var(--imp-bg)}.callout-important .callout-title{color:var(--imp-t)}
+.callout-warning{border-color:var(--warn-bd);background:var(--warn-bg)}.callout-warning .callout-title{color:var(--warn-t)}
+.callout-tip{border-color:var(--tip-bd);background:var(--tip-bg)}.callout-tip .callout-title{color:var(--tip-t)}
+.callout-caution{border-color:var(--cau-bd);background:var(--cau-bg)}.callout-caution .callout-title{color:var(--cau-t)}
+figure.diagram{margin:2rem 0 2.25rem;padding:1.5rem;background:var(--surface);border:1px solid var(--rule);border-radius:var(--radius)}
+figure.diagram figcaption{margin-top:1rem;font-size:.88rem;color:var(--muted);max-width:var(--measure)}
+.flow-steps{display:flex;align-items:stretch;gap:.5rem}
+.flow-step{flex:1 1 0;min-width:0;padding:.85rem 1rem;background:var(--tint);border:1px solid var(--rule-strong);border-radius:6px;font-size:.9rem;line-height:1.45;color:var(--secondary)}
+.flow-step strong{display:block;color:var(--ink);margin-bottom:.2rem}
+.flow-arrow{flex:0 0 1.75rem;position:relative;align-self:center;height:1rem}
+.flow-arrow::before{content:"";position:absolute;left:0;right:6px;top:50%;border-top:1px solid var(--muted)}
+.flow-arrow::after{content:"";position:absolute;right:0;top:50%;transform:translateY(-50%);border-left:7px solid var(--muted);border-top:5px solid transparent;border-bottom:5px solid transparent}
+.arch-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.arch-panel{padding:1rem 1.15rem;background:var(--tint);border:1px solid var(--rule);border-radius:6px;font-size:.93rem;color:var(--secondary)}
+.arch-panel>*:last-child{margin-bottom:0}
+.arch-panel ul{padding-left:1.1rem}
+.arch-panel-title{display:block;font-family:var(--serif);font-size:1.05rem;font-weight:650;color:var(--ink);margin:0 0 .5rem}
+.badge{display:inline-block;padding:.1em .6em;border:1px solid;border-radius:999px;font:600 .74rem/1.5 var(--sans);letter-spacing:.02em;white-space:nowrap;vertical-align:.08em}
+.badge-proven{background:var(--b-proven-bg);color:var(--b-proven-fg);border-color:var(--b-proven-bd)}
+.badge-archive{background:var(--b-archive-bg);color:var(--b-archive-fg);border-color:var(--b-archive-bd)}
+.badge-lead{background:var(--b-lead-bg);color:var(--b-lead-fg);border-color:var(--b-lead-bd)}
+.badge-unverified{background:var(--b-unv-bg);color:var(--b-unv-fg);border-color:var(--b-unv-bd)}
+.badge-urgent{background:var(--b-urg-bg);color:var(--b-urg-fg);border-color:var(--b-urg-bd)}
+.badge-important{background:var(--b-imp-bg);color:var(--b-imp-fg);border-color:var(--b-imp-bd)}
+.badge-info{background:var(--b-info-bg);color:var(--b-info-fg);border-color:var(--b-info-bd)}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem 2rem;margin-top:4rem;padding-top:1.25rem;border-top:1px solid var(--rule);font-size:.86rem;color:var(--muted)}
+@media (max-width:720px){
+  body{font-size:1rem}
+  article{padding:2.5rem 1.1rem 2rem}
+  h2{font-size:1.4rem;margin-top:2.75rem}
+  h3{font-size:1.15rem}
+  .lede{font-size:1.1rem}
+  .toc{padding:1rem 1.1rem}
+  figure.diagram{padding:1rem}
+  .flow-steps{flex-direction:column}
+  .flow-arrow{flex:0 0 1.5rem;width:1rem;height:1.5rem;align-self:center}
+  .flow-arrow::before{left:50%;right:auto;top:0;bottom:6px;border-top:0;border-left:1px solid var(--muted)}
+  .flow-arrow::after{right:auto;left:50%;top:auto;bottom:0;transform:translateX(-50%);border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--muted);border-bottom:0}
+  .arch-compare{grid-template-columns:1fr}
+  th,td{padding:.55rem .7rem}
+  footer{flex-direction:column}
+}
+@media print{
+  :root{--canvas:#fff;--surface:#fff;--tint:#f3f5f8;--tint-2:#f3f5f8;--ink:#000;--secondary:#222;--muted:#444;--accent:#0f4c75;--rule:#bbb;--rule-strong:#999;--code-bg:#f3f5f8}
+  @page{margin:16mm 14mm}
+  body{background:#fff;font-size:10.5pt;line-height:1.5}
+  article{max-width:none;padding:0}
+  .toc{display:none}
+  a{color:inherit;text-decoration:underline}
+  h2,h3{break-after:avoid}
+  pre,blockquote,.callout,figure,.table-wrap,tr{break-inside:avoid}
+  pre code,td code{white-space:pre-wrap;overflow-wrap:anywhere}
+  .table-wrap{overflow:visible}
+  tbody tr:hover{background:none}
+  .badge{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  footer{margin-top:2rem}
+}
+</style>
 </head>
 <body>
-  <article>
-    <header>
-      <h1>On-chain treasury analysis methodology: Spartacus Deflect and the Multichain bridge incident</h1>
-      <p class="lede">Repeatable read-only workflow for tracing protocol treasury positions, uncovering off-UI liquidity, and isolating cross-chain bridge exposure using public EVM explorers and verified contract state.</p>
-      <div class="meta">
-        <span>Incident window: May to August 2023</span>
-        <span>Primary sources: Etherscan, EVM explorers, DeBank</span>
-        <span>Portfolio: tokenoverflow.xyz</span>
-      </div>
-    </header>
-
-    <nav class="toc" aria-label="Document sections">
-      <span>Contents:</span>
-      <a href="#scope">Scope</a>
-      <a href="#blind-spots">Bridge blind spots</a>
-      <a href="#methodology">Methodology</a>
-      <a href="#classification">Classification</a>
-      <a href="#recommendations">Recommendations</a>
-      <a href="#legal-context">Legal actions</a>
-      <a href="#takeaways">Takeaways</a>
-    </nav>
-
-    <section id="scope">
-      <div class="scope-box">
-        <p><strong>Disclosure and anonymization boundary:</strong> This note documents a public, read-only investigation methodology applied during the May to August 2023 Multichain disruption affecting Spartacus Deflect. Personal wallet addresses, historical handles, private messages, and attribution to natural persons are excluded. Technical findings and defensive proposals were shared publicly on the protocol's community Discord server alongside collective token-holder governance tracking and legal action efforts, without claiming any smart contract audit or legal counsel role.</p>
-      </div>
-    </section>
-
-    <section id="blind-spots">
-      <h2>Why bridge failures create treasury blind spots</h2>
-      <p>When cross-chain bridge routers stall or lose backing custody, protocol treasuries holding bridged assets run into two immediate visibility gaps:</p>
-      <ol>
-        <li>Hosted front-end dashboards only query a static list of active contracts. Legacy liquidity pools, staking gauges, and older treasury vaults drop off the web interface while still holding capital on-chain.</li>
-        <li>Portfolio views group tokens by ticker symbol rather than contract address, mixing redeemable canonical reserves with Multichain-bridged wrappers whose backing on the origin chain is impaired.</li>
-      </ol>
-      <p>Evaluating real treasury exposure during the Multichain crisis required setting front-end summaries aside and rebuilding state directly from raw event logs and contract storage.</p>
-    </section>
-
-    <section id="methodology">
-      <h2>Read-only on-chain methodology</h2>
-
-      <figure class="diagram">
-        <svg viewBox="0 0 760 132" role="img" aria-labelledby="flow-title">
-          <title id="flow-title">Read-only reconciliation pipeline from public treasury addresses to defensive recommendations</title>
-          <defs>
-            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="currentColor" opacity="0.7" />
-            </marker>
-          </defs>
-          <rect x="8" y="22" width="162" height="86" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.25" />
-          <text x="89" y="49" text-anchor="middle" font-size="12" font-weight="600" fill="currentColor">1. Public addresses</text>
-          <text x="89" y="69" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.78">DeBank discovery</text>
-          <text x="89" y="86" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.78">vs Etherscan logs</text>
-
-          <line x1="170" y1="65" x2="198" y2="65" stroke="currentColor" stroke-opacity="0.6" stroke-width="1.25" marker-end="url(#arrow)" />
-
-          <rect x="202" y="22" width="174" height="86" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.25" />
-          <text x="289" y="49" text-anchor="middle" font-size="12" font-weight="600" fill="currentColor">2. Off-UI trace</text>
-          <text x="289" y="69" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.78">Internal tx &amp; ERC-20</text>
-          <text x="289" y="86" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.78">unredeemed LP shares</text>
-
-          <line x1="376" y1="65" x2="404" y2="65" stroke="currentColor" stroke-opacity="0.6" stroke-width="1.25" marker-end="url(#arrow)" />
-
-          <rect x="408" y="22" width="168" height="86" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.25" />
-          <text x="492" y="49" text-anchor="middle" font-size="12" font-weight="600" fill="currentColor">3. Verified state</text>
-          <text x="492" y="69" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.78">Read Contract calls</text>
-          <text x="492" y="86" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.78">token0 / token1 check</text>
-
-          <line x1="576" y1="65" x2="604" y2="65" stroke="currentColor" stroke-opacity="0.6" stroke-width="1.25" marker-end="url(#arrow)" />
-
-          <rect x="608" y="22" width="144" height="86" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.25" />
-          <text x="680" y="49" text-anchor="middle" font-size="12" font-weight="600" fill="currentColor">4. Hardening</text>
-          <text x="680" y="69" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.78">Isolate AMM risk</text>
-          <text x="680" y="86" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.78">revoke approvals</text>
-        </svg>
-        <figcaption>Reconciliation workflow separating indexer leads from state proven directly on verified contracts.</figcaption>
-      </figure>
-
-      <h3>Step 1: Reconciling Etherscan logs against DeBank discovery</h3>
-      <p>Start from publicly documented treasury, multisig, and timelock addresses and compare two complementary data layers:</p>
-      <ul>
-        <li>DeBank offers fast multi-chain discovery across EVM networks, surfacing indexed liquidity pools and lending positions tied to an address. Treat every aggregator figure as an initial lead (<code>observed via third-party indexer</code>) until confirmed on the block explorer.</li>
-        <li>Etherscan (and compatible EVM explorers) provides the authoritative event log. Review external transactions, <code>Internal Transactions</code> (where multisig <code>execTransaction</code> calls and router interactions settle), and <code>Token Transfers (ERC-20)</code> in chronological sequence.</li>
-      </ul>
-      <p>Whenever an ERC-20 <code>Transfer</code> history shows LP tokens or staking receipts entering a treasury wallet without a matching outbound exit or burn to the zero address, yet the position is absent from both the protocol UI and DeBank, flag that contract for direct inspection.</p>
-
-      <h3>Step 2: Locating off-UI liquidity and reading verified contracts</h3>
-      <p>During the Spartacus Deflect review, treasury-linked liquidity remained deployed on-chain outside the hosted web interface. Surfacing and qualifying those positions relies on four steps:</p>
-      <ol>
-        <li>Reconstruct net token balances from raw <code>Transfer</code> events to isolate unredeemed LP shares, vault receipts, and gauge deposits.</li>
-        <li>Read verified smart contract code to trace funds during investigations: inspect verified Solidity source files on the explorer to map state variables, deposit accounting, and withdrawal permissions (<code>owner</code>, <code>governance</code>, <code>treasury</code>, or multisig roles).</li>
-        <li>Query live storage through the explorer's <code>Read Contract</code> interface (<code>token0</code>, <code>token1</code>, <code>getReserves</code>, <code>totalSupply</code>, <code>balanceOf</code>, <code>userInfo</code>) to establish exact holdings (<code>proven on-chain</code>).</li>
-        <li>Assess constant-product AMM contagion risk: when an off-UI liquidity pool pairs a healthy reserve asset with an impaired Multichain-bridged token, arbitrageurs selling the devalued bridged wrapper into the <code>x * y = k</code> pool drain the healthy asset until governance withdraws the LP position.</li>
-      </ol>
-    </section>
-
-    <section id="classification">
-      <h2>Evidence grading and exposure classification</h2>
-      <p>Separating verified contract reads from third-party summaries keeps community reporting factual during fast-moving bridge incidents:</p>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Exposure class</th>
-              <th>Verification method</th>
-              <th>Evidence tier</th>
-              <th>Defensive priority</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>Canonical liquid reserves</strong></td>
-              <td>Direct <code>balanceOf</code> read on canonical token contract held by verified multisig</td>
-              <td>Proven on-chain</td>
-              <td>Maintain signer thresholds and monitor outbound transfers</td>
-            </tr>
-            <tr>
-              <td><strong>Off-UI LP or staked positions</strong></td>
-              <td>Positive <code>balanceOf</code> or <code>userInfo</code> on verified pair or gauge omitted by front-end UI</td>
-              <td>Proven on-chain</td>
-              <td>Document publicly; prioritize withdrawal if paired with bridge-impaired assets</td>
-            </tr>
-            <tr>
-              <td><strong>Multichain-exposed tokens</strong></td>
-              <td>Underlying token contract minted by or dependent on Multichain custody (<code>token0</code> / <code>token1</code> check)</td>
-              <td>Proven on-chain</td>
-              <td>Segregate in treasury reporting; avoid counting at par with canonical assets</td>
-            </tr>
-            <tr>
-              <td><strong>Residual ERC-20 allowances</strong></td>
-              <td>Non-zero <code>allowance(treasury, spender)</code> pointing to legacy routers or bridge contracts</td>
-              <td>Proven on-chain</td>
-              <td>Queue revocation via multisig to close secondary drain paths</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="recommendations">
-      <h2>Defensive hardening and public community sharing</h2>
-      <p>During the May to August 2023 Spartacus Deflect review, treasury protection proposals grounded in the Etherscan and DeBank findings were shared publicly on the protocol's community Discord server so token holders and contributors could act on verified on-chain positions, including off-UI liquidity.</p>
-      <p>As a general defensive playbook for any DAO or protocol treasury facing a cross-chain bridge failure, verified ledger findings translate into four standard hardening actions:</p>
-      <ol>
-        <li>Publish a complete, explorer-linked inventory of treasury multisigs, active vaults, and off-UI liquidity contracts so stakeholders can verify reserves independently of the hosted front-end.</li>
-        <li>Isolate healthy reserves from bridge-impaired AMM pools via authorized governance or multisig withdrawals where contract permissions allow, stopping constant-product arbitrage leakage.</li>
-        <li>Revoke residual ERC-20 token approvals granted to impaired bridge routers and deprecated intermediate contracts.</li>
-        <li>Maintain least-privilege multisig hygiene by auditing signer thresholds, separating routine operational wallets from treasury custody, and documenting direct <code>Read Contract</code> verification calls as a permanent fallback.</li>
-      </ol>
-    </section>
-
-    <section id="legal-context">
-      <h2>Collective holder legal actions and asset-preservation constraints</h2>
-      <p>Beyond technical treasury monitoring during the Multichain bridge disruption, the Spartacus incident involved a token-holder collective pursuing legal actions over unilateral treasury control and governance non-enforcement. The contribution documented here remained strictly technical and analytical (on-chain treasury tracing and governance monitoring), without acting as legal counsel or a solo plaintiff.</p>
-      <p>From an investigation and asset-recovery perspective, documenting on-chain holdings during an active dispute requires separating technical custody properties from judicial enforceability:</p>
-      <ul>
-        <li><strong>Issuer-level freeze vs non-freezable assets:</strong> Centrally administered stablecoins such as USDC can be frozen at a targeted wallet address by their issuer (Circle) pursuant to a court order, whereas decentralized stablecoins such as DAI cannot be frozen at the token contract level.</li>
-        <li><strong>Cross-border enforcement and evidentiary discipline:</strong> Because cross-border recovery depends on verifiable ledger records and judicial orders, every treasury flow, multisig interaction, and bridged transfer must be anchored to raw block-explorer transaction hashes and verified contract reads rather than mutable front-end screenshots.</li>
-        <li><strong>Public preservation of governance records:</strong> Archiving ignored Snapshot votes, treasury transfer sequences, and off-UI liquidity proofs protects holders against disputed narratives while avoiding unfounded attribution to natural persons.</li>
-      </ul>
-    </section>
-
-    <section id="takeaways">
-      <h2>Operational takeaways</h2>
-      <p>Front-end dashboards and portfolio indexers speed up initial discovery, yet neither substitutes for raw <code>Transfer</code> logs and <code>Internal Transactions</code> during a cross-chain bridge failure. Verifying underlying token contracts by full address rather than ticker symbol avoids conflating canonical reserves with impaired bridged wrappers, while surfacing off-UI liquidity early closes silent AMM arbitrage exposure before recoverable assets are depleted. When governance disputes escalate into collective legal proceedings, strict evidence grading and clear separation between freezable and non-freezable on-chain assets become essential to preserving actionable records.</p>
-    </section>
-
-    <footer>
-      <span>Public defensive methodology note maintained at <code>tokenoverflow.xyz</code></span>
-      <span>Read-only analysis of public ledger data</span>
-    </footer>
-  </article>
+<article>
+<header>
+<h1>On-chain treasury incident follow-up: Spartacus Deflect and the Multichain bridge crisis (2022 to 2023)</h1>
+<p class="lede">Read-only public ledger reconstruction of treasury movements, off-UI Multichain DAI liquidity, governance visibility gaps, and asset-preservation constraints across Fantom and Ethereum.</p>
+<div class="meta"><span><strong>Incident window:</strong> 2022-08-03 to 2023-11-09</span><span><strong>Status:</strong> Closed</span><span><strong>Chains:</strong> Fantom, Ethereum</span><span><strong>Portfolio:</strong> tokenoverflow.xyz</span></div>
+</header>
+<nav class="toc" aria-label="Contents"><ol><li><a href="#scope-and-disclosure-boundary">Scope and disclosure boundary</a></li><li><a href="#executive-summary">Executive summary</a></li><li><a href="#governance-treasury-and-bridge-visibility">Governance, treasury, and bridge visibility</a></li><li><a href="#cross-chain-investigation-milestones">Cross-chain investigation milestones</a></li><li><a href="#evidence-classification-and-key-contracts">Evidence classification and key contracts</a></li><li><a href="#defensive-remediation-tracker">Defensive remediation tracker</a></li><li><a href="#operational-takeaways">Operational takeaways</a></li><li><a href="#license">License</a></li><li><a href="#utc-incident-timeline">UTC incident timeline</a></li><li><a href="#public-on-chain-evidence-ledger">Public on-chain evidence ledger</a></li><li><a href="#verified-facts-vs-open-questions">Verified facts vs open questions</a></li><li><a href="#reproducible-read-only-verification">Reproducible read-only verification</a></li></ol></nav>
+<main><div class="table-wrap"><table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody><tr><td>Case ID</td><td><code>2023-05-spartacus-multichain</code></td></tr><tr><td>Incident window</td><td>2022-08-03 to 2023-11-09</td></tr><tr><td>Status</td><td>Closed</td></tr><tr><td>Chains</td><td>Fantom, Ethereum</td></tr><tr><td>Active modules</td><td>governance-bridge, tracing</td></tr><tr><td>Updated</td><td>2026-12-03</td></tr></tbody></table></div>
+<p>Maintained as part of the public defensive analysis portfolio at <code>tokenoverflow.xyz</code>. See <a href="#utc-incident-timeline" rel="noopener noreferrer"><strong>incident-log.md</strong></a> for the UTC timeline and full public ledger, <a href="#" rel="noopener noreferrer"><strong>index.html</strong></a> for the standalone report view, and <a href="verification/verify_readonly.py" rel="noopener noreferrer"><strong>verification/verify_readonly.py</strong></a> for reproducible read-only JSON-RPC checks.</p>
+<h2 id="scope-and-disclosure-boundary">Scope and disclosure boundary</h2>
+<p>Strictly descriptive read-only analysis built on public EVM ledger records and archived community treasury reviews from 2022 to 2023. Personal wallets, private messages, handles, collective legal fee transfers, and attribution to natural persons are excluded.</p>
+<h2 id="executive-summary">Executive summary</h2>
+<p>Between August 2022 and August 2023, token holders monitoring Spartacus on Fantom faced two overlapping failures: opaque treasury custody under an advertised 3-of-5 multisig with undocumented signer independence, followed by cross-chain liquidity disruption when the Multichain bridge stalled in May 2023. Earlier governance tracking had already recorded parallel Snapshot proposals on <code>spacommunity.eth</code> and cited a Fantom <code>USDC</code> transfer of <code>5,042,918.28 USDC</code> settled on December 5, 2021 at block <code>24055657</code> (<code>0x08219e2e935cfd461da61fa88d5993a319abaced1068eaf9b0db9bfd2756f35b</code>), with developer wallet attribution tracked strictly as an archived community claim.</p>
+<p>During the June 2023 bridge disruption, public front-end dashboards reported stale liquidity figures. Reading raw Ethereum transactions and the canonical <code>DAI</code> contract (<code>0x6b175474e89094c44da98b954eedeac495271d0f</code>) confirmed four bridge settlements between <code>09:24:23</code> and <code>09:37:35 UTC</code> on June 4, 2023 totaling <code>2,397,600 DAI</code> net (<code>2.4M DAI</code> gross less <code>0.1%</code> bridge fees). Archived community checks on the same day reported <code>22M DAI</code> on Ethereum custody address <code>0xc564ee9f21ed8a2d8e7e76c085740d5e4c5fafbe</code> omitted by the Multichain web UI (a live <code>latest</code> balance check on <code>2026-12-03</code> shows <code>650.95 DAI</code> remaining, while historical block state requires an archive node). On June 7, 2023, on-chain monitoring confirmed a <code>6,000,000 DAI</code> transfer on Fantom (<code>04:44:43 UTC</code>, block <code>63705283</code>), alongside a separate archived community estimate of <code>1.4M USD</code> plus <code>500K USD</code> in <code>FTM</code> still exposed on Fantom.</p>
+<h2 id="governance-treasury-and-bridge-visibility">Governance, treasury, and bridge visibility</h2>
+<p>Public interfaces concealed both undocumented signer independence and residual cross-chain backing. Comparing claimed governance and front-end views against raw contract state reveals the exact blind spots observed during the incident.</p>
+<figure class="diagram"><div class="arch-compare"><div class="arch-panel"><span class="arch-panel-title">Public interface and claimed controls</span><ul><li>Advertised DAO governance and 3-of-5 treasury multisig</li><li>Multichain web UI showing depleted DAI bridge liquidity</li><li>Token balances grouped by ticker symbol across chains</li></ul></div><div class="arch-panel"><span class="arch-panel-title">Observed ledger state and constraints</span><ul><li>Five multisig addresses without documented signer independence and unexecuted spacommunity.eth votes</li><li>22M DAI reported via direct contract check on 0xc564ee9f21ed8a2d8e7e76c085740d5e4c5fafbe on 2023-06-04 (archived; 650.95 DAI left at latest)</li><li>Issuer-freezable USDC vs contract-immutable DAI under legal orders</li></ul></div></div></figure>
+<h3 id="off-ui-liquidity-and-contract-reconciliation">Off-UI liquidity and contract reconciliation</h3>
+<ol><li>Use multi-chain indexers (<code>DeBank</code>) strictly as discovery leads (<code>indexed_lead</code>), then verify every movement against raw <code>Transfer</code> and <code>Internal Transactions</code> logs on <code>Etherscan</code> and <code>FtmScan</code>.</li><li>Inspect verified Solidity source and call <code>Read Contract</code> (<code>balanceOf</code>, <code>totalSupply</code>, <code>getReserves</code>, <code>token0</code>, <code>token1</code>) to confirm exact holdings omitted by hosted front-ends.</li><li>Assess constant-product AMM contagion risk (<code>x * y = k</code>) whenever healthy reserves remain paired with bridge-impaired wrapped assets, because arbitrageurs selling devalued bridged tokens drain the healthy side until governance withdraws the position.</li></ol>
+<h3 id="freezeability-and-legal-preservation-boundaries">Freezeability and legal preservation boundaries</h3>
+<p>Documenting disputed treasuries requires separating custody mechanics from enforcement limits. Centrally issued stablecoins (<code>USDC</code>) can be frozen at a targeted wallet address by Circle pursuant to a court order, whereas decentralized stablecoins (<code>DAI</code>) cannot be frozen at the token contract level. Anchoring every timeline event to immutable transaction hashes preserves verifiable records without relying on volatile front-end screenshots.</p>
+<h2 id="cross-chain-investigation-milestones">Cross-chain investigation milestones</h2>
+<p>The sequence below summarizes chronological investigation checkpoints across Fantom and Ethereum rather than a single continuous transfer path of the same token batch.</p>
+<figure class="diagram"><div class="flow-steps"><div class="flow-step"><strong>Milestone 1 (2021-12-05 / Aug 2022): 5,042,918.28 Fantom USDC tx verified; LBP attribution archived</strong></div><span class="flow-arrow" aria-hidden="true"></span><div class="flow-step"><strong>Milestone 2 (2023-06-04 09:24 to 09:37 UTC): four Ethereum DAI bridge settlements totaling 2,397,600 DAI net</strong></div><span class="flow-arrow" aria-hidden="true"></span><div class="flow-step"><strong>Milestone 3 (2023-06-04 09:41 UTC archive): 22M DAI reported off-UI on 0xc564ee9f21ed8a2d8e7e76c085740d5e4c5fafbe</strong></div><span class="flow-arrow" aria-hidden="true"></span><div class="flow-step"><strong>Milestone 4 (Jun to Aug 2023 follow-up): 6M Fantom DAI tx (06-07) and 500K Ethereum DAI tx (08-07) verified</strong></div></div></figure>
+<ol><li>On June 4, 2023 between <code>09:24:23</code> and <code>09:37:35 UTC</code> (blocks <code>17406340</code>, <code>17406356</code>, <code>17406380</code>, and <code>17406406</code>), four Ethereum transactions (<code>0xdfde8f342d1d338aa21d58d64e611cca32c8dcaa0d269a7f3af423ee4b5f360b</code>, <code>0x455752d64c65139d8d37441f915ada2a21597444e8f8f958f097a2caa9ce582e</code>, <code>0x9ed4233edd53e0e063a5847eb592da8b39f0c1b8c83d18b5d016249cb205b527</code>, and <code>0x648d20b934c49d1e9308ebeb4847ea189eafd946a7b2e7e84e52c26d1f24700f</code>) settled <code>99,900</code>, <code>799,200</code>, <code>799,200</code>, and <code>699,300 DAI</code> net (<code>2,397,600 DAI</code> net after <code>0.1%</code> Multichain bridge fees on <code>2.4M DAI</code> gross), relayed live in community channels between <code>09:30</code> and <code>09:37 UTC</code>.</li><li>Direct contract inspection logged on June 4, 2023 at <code>09:41 UTC</code> reported <code>22M DAI</code> on <code>0xc564ee9f21ed8a2d8e7e76c085740d5e4c5fafbe</code> when the hosted bridge UI appeared dry; this historical figure stays classified as <code>Observed archive</code> because free public RPC nodes reject historical <code>eth_call</code> queries (<code>HTTP 403</code>), whereas a live <code>latest</code> read on <code>2026-12-03</code> proves <code>650.95 DAI</code> remaining.</li><li>Subsequent tracking verified <code>0xb02f3ff01dc8c1f56270db5e978bebf1f22a1f350a64f47e7672650b1e43ba5a</code> (<code>6,000,000</code> Fantom <code>DAI</code> at <code>04:44:43 UTC</code>, block <code>63705283</code> on June 7, 2023) and <code>0xa4ecdf9955ee832225ea4d3c44ff5bd9aa081a118aeefaf5caec1836e531751a</code> (<code>500,000</code> Ethereum <code>DAI</code> at <code>10:30:23 UTC</code>, block <code>17862471</code> on August 7, 2023), while bridged Fantom <code>USDC</code> depegged below <code>0.10 USD</code> in mid-July.</li></ol>
+<h2 id="evidence-classification-and-key-contracts">Evidence classification and key contracts</h2>
+<div class="table-wrap"><table><thead><tr><th>ID</th><th>Chain</th><th>Role</th><th>Identifier</th><th>Amount / asset</th><th>Evidence tier</th></tr></thead><tbody><tr><td><code>E01</code></td><td>Fantom</td><td>Fantom USDC transfer on 2021-12-05 (cited in Aug 2022 LBP dispute; wallet attribution archived)</td><td><code>0x08219e2e935cfd461da61fa88d5993a319abaced1068eaf9b0db9bfd2756f35b</code></td><td>5042918.28 USDC (Fantom)</td><td><span class="badge badge-proven">Proven on-chain</span></td></tr><tr><td><code>E02</code></td><td>Fantom</td><td>Undocumented 3/5 multisig signer 1/5</td><td><code>0x23172a552bed9b521dbbaa2eee9331e16d73865c</code></td><td>n/a</td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td><code>E03</code></td><td>Fantom</td><td>Undocumented 3/5 multisig signer 2/5</td><td><code>0x2e6d1acc9be3da65e4990fb7231b5a00e92a29e4</code></td><td>n/a</td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td><code>E04</code></td><td>Fantom</td><td>Undocumented 3/5 multisig signer 3/5</td><td><code>0x40803cf8929cf230d20f7a5e22bda9bf565e0158</code></td><td>n/a</td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td><code>E05</code></td><td>Fantom</td><td>Undocumented 3/5 multisig signer 4/5</td><td><code>0x1f6f6f5778a1f064d080803271a8826bd04c641b</code></td><td>n/a</td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td><code>E06</code></td><td>Fantom</td><td>Undocumented 3/5 multisig signer 5/5</td><td><code>0xd13e25f7fa66281b7d2c14755642a8aac7f794c5</code></td><td>n/a</td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td><code>E07</code></td><td>EVM</td><td>Treasury history tracked in May 2023 (profile 1)</td><td><code>0x61df5875063a00de915513c408804c35c18713a8</code></td><td>n/a</td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td><code>E08</code></td><td>EVM</td><td>Treasury history tracked in May 2023 (profile 2)</td><td><code>0xde110ff708176f50ac1640abd53663b36cef31e4</code></td><td>n/a</td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td><code>E09</code></td><td>Ethereum</td><td>Official SPEX proposal (spartacusdao.eth)</td><td><code>0xc7075024ed83278a27a846d394abbbd015950af5c314a4c0d5dfaf023c081ff9</code></td><td>n/a</td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td><code>E10</code></td><td>Ethereum</td><td>Community proposal #1 (spacommunity.eth)</td><td><code>0x5cabc33948f2000b837016f02b74ca4276f2d76cab77c85a27d87dd08dd6b17e</code></td><td>n/a</td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td><code>E11</code></td><td>Ethereum</td><td>Community proposal #2 (spacommunity.eth)</td><td><code>0x4996f5b5d6e33ed34638ffcc4dda7d20557b11193260b773eae133c689b63a09</code></td><td>n/a</td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td><code>E12</code></td><td>Ethereum</td><td>DAI bridge transfer Fantom to Ethereum (09:27:35 UTC)</td><td><code>0x455752d64c65139d8d37441f915ada2a21597444e8f8f958f097a2caa9ce582e</code></td><td>799200 DAI net (800K gross)</td><td><span class="badge badge-proven">Proven on-chain</span></td></tr><tr><td><code>E13</code></td><td>Ethereum</td><td>DAI bridge transfer Fantom to Ethereum (09:24:23 UTC)</td><td><code>0xdfde8f342d1d338aa21d58d64e611cca32c8dcaa0d269a7f3af423ee4b5f360b</code></td><td>99900 DAI net (100K gross)</td><td><span class="badge badge-proven">Proven on-chain</span></td></tr><tr><td><code>E14</code></td><td>Ethereum</td><td>DAI bridge transfer Fantom to Ethereum (09:32:23 UTC)</td><td><code>0x9ed4233edd53e0e063a5847eb592da8b39f0c1b8c83d18b5d016249cb205b527</code></td><td>799200 DAI net (800K gross)</td><td><span class="badge badge-proven">Proven on-chain</span></td></tr><tr><td><code>E15</code></td><td>Ethereum</td><td>DAI bridge transfer Fantom to Ethereum (09:37:35 UTC)</td><td><code>0x648d20b934c49d1e9308ebeb4847ea189eafd946a7b2e7e84e52c26d1f24700f</code></td><td>699300 DAI net (700K gross)</td><td><span class="badge badge-proven">Proven on-chain</span></td></tr><tr><td><code>E16</code></td><td>Ethereum</td><td>Canonical Ethereum DAI token contract (live latest totalSupply check)</td><td><code>0x6b175474e89094c44da98b954eedeac495271d0f</code></td><td>4299629690.44 DAI supply at latest (2026-12-03)</td><td><span class="badge badge-proven">Proven on-chain</span></td></tr><tr><td><code>E17</code></td><td>Ethereum</td><td>Multichain Ethereum DAI custody address (live latest balance proven; 22M DAI on 2023-06-04 archived)</td><td><code>0xc564ee9f21ed8a2d8e7e76c085740d5e4c5fafbe</code></td><td>650.95 DAI at latest (2026-12-03)</td><td><span class="badge badge-proven">Proven on-chain</span></td></tr><tr><td><code>E18</code></td><td>Fantom</td><td>Fantom 6M DAI transfer on 2023-06-07 (1.4M USD and 500K USD FTM residual estimate archived separately)</td><td><code>0xb02f3ff01dc8c1f56270db5e978bebf1f22a1f350a64f47e7672650b1e43ba5a</code></td><td>6000000 DAI (Fantom)</td><td><span class="badge badge-proven">Proven on-chain</span></td></tr><tr><td><code>E19</code></td><td>Ethereum</td><td>Ethereum 500K DAI transfer tracked on 2023-08-07</td><td><code>0xa4ecdf9955ee832225ea4d3c44ff5bd9aa081a118aeefaf5caec1836e531751a</code></td><td>500000 DAI</td><td><span class="badge badge-proven">Proven on-chain</span></td></tr></tbody></table></div>
+<h2 id="defensive-remediation-tracker">Defensive remediation tracker</h2>
+<div class="table-wrap"><table><thead><tr><th>ID</th><th>Target</th><th>Priority</th><th>Status</th><th>Action</th></tr></thead><tbody><tr><td><code>A01</code></td><td>Treasury</td><td><span class="badge badge-urgent">Urgent</span></td><td>Documented</td><td>Publish a complete explorer-linked inventory of all treasury multisigs, active vaults, and off-UI LP contracts.</td></tr><tr><td><code>A02</code></td><td>AMM Pools</td><td><span class="badge badge-urgent">Urgent</span></td><td>Documented</td><td>Withdraw healthy liquidity paired with bridge-impaired wrapped tokens via authorized governance to halt constant-product arbitrage drain.</td></tr><tr><td><code>A03</code></td><td>Allowances</td><td><span class="badge badge-important">Important</span></td><td>Documented</td><td>Revoke residual ERC-20 allowances granted to impaired Multichain routers and deprecated helper contracts.</td></tr><tr><td><code>A04</code></td><td>Multisig</td><td><span class="badge badge-important">Important</span></td><td>Documented</td><td>Enforce publicly verifiable independent multisig signers, separate operational wallets from reserve custody, and document Read Contract fallbacks.</td></tr><tr><td><code>A05</code></td><td>Legal Preservation</td><td><span class="badge badge-important">Important</span></td><td>Documented</td><td>Anchor every disputed flow to full transaction hashes and separate issuer-freezable assets (USDC) from non-freezable tokens (DAI).</td></tr></tbody></table></div>
+<h2 id="operational-takeaways">Operational takeaways</h2>
+<p>Hosted dashboards speed up initial triage, yet raw <code>Transfer</code> logs, <code>Internal Transactions</code>, and direct <code>Read Contract</code> calls remain mandatory during bridge failures. Identifying assets by full contract address prevents blending canonical reserves with impaired bridged wrappers, while early off-UI liquidity detection limits silent AMM drain. Separating verified on-chain receipts from archived observations and unverified leads keeps public incident follow-ups auditable and reproducible.</p>
+<h2 id="license">License</h2>
+<p>Released under the MIT License. See <a href="LICENSE" rel="noopener noreferrer"><strong>LICENSE</strong></a>.</p>
+<hr>
+<h1 id="incident-log-on-chain-treasury-incident-follow-up-spartacus-deflect-and-the-multichain-bridge-crisis-2022-to-2023">Incident log: On-chain treasury incident follow-up: Spartacus Deflect and the Multichain bridge crisis (2022 to 2023)</h1>
+<p>Chronological UTC follow-up and verifiable public on-chain ledger associated with <a href="#scope-and-disclosure-boundary" rel="noopener noreferrer"><strong>README.md</strong></a>.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody><tr><td>Case ID</td><td><code>2023-05-spartacus-multichain</code></td></tr><tr><td>Incident window</td><td>2022-08-03 to 2023-11-09</td></tr><tr><td>Status</td><td>Closed</td></tr><tr><td>Chains</td><td>Fantom, Ethereum</td></tr><tr><td>Active modules</td><td>governance-bridge, tracing</td></tr><tr><td>Updated</td><td>2026-12-03</td></tr></tbody></table></div>
+<h2 id="utc-incident-timeline">UTC incident timeline</h2>
+<div class="table-wrap"><table><thead><tr><th>Timestamp (UTC)</th><th>Phase</th><th>Event</th><th>Reference</th><th>Evidence tier</th></tr></thead><tbody><tr><td>2021-10-25 18:09 UTC</td><td>Context</td><td>Spartacus launches on Fantom (OlympusDAO fork) followed by Spartacadabra in November 2021.</td><td>n/a</td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td>2021-12-05 11:20:57 UTC</td><td>Treasury</td><td>Verified Fantom USDC transfer of 5,042,918.28 USDC settled at block 24055657 (token 0x04068da6c83afcfa0e13ba15a6696662335d5b75).</td><td><code>0x08219e2e935cfd461da61fa88d5993a319abaced1068eaf9b0db9bfd2756f35b</code> (<a href="https://ftmscan.com/tx/0x08219e2e935cfd461da61fa88d5993a319abaced1068eaf9b0db9bfd2756f35b" rel="noopener noreferrer"><strong>FtmScan</strong></a>)</td><td><span class="badge badge-proven">Proven on-chain</span></td></tr><tr><td>2022-08-03 15:46 UTC</td><td>Governance</td><td>Public governance dispute opens over treasury transparency and prolonged SPEX delivery delays.</td><td>n/a</td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td>2022-08-06 09:03 UTC</td><td>Governance</td><td>Parallel community vote on spacommunity.eth surpasses participation on the official spartacusdao.eth SPEX proposal.</td><td><code>0x5cabc33948f2000b837016f02b74ca4276f2d76cab77c85a27d87dd08dd6b17e</code> (<a href="https://snapshot.org/#/spacommunity.eth/proposal/0x5cabc33948f2000b837016f02b74ca4276f2d76cab77c85a27d87dd08dd6b17e" rel="noopener noreferrer"><strong>Snapshot</strong></a>)</td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td>2022-08-09 20:18 UTC</td><td>Governance</td><td>The December 5 2021 Fantom transaction is cited in community governance discussions and attributed to the Spartacadabra LBP and protocol developer.</td><td><code>0x08219e2e935cfd461da61fa88d5993a319abaced1068eaf9b0db9bfd2756f35b</code> (<a href="https://ftmscan.com/tx/0x08219e2e935cfd461da61fa88d5993a319abaced1068eaf9b0db9bfd2756f35b" rel="noopener noreferrer"><strong>FtmScan</strong></a>)</td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td>2022-08-12 00:00 UTC</td><td>Governance</td><td>Inventory of 5 addresses in the advertised 3-of-5 multisig with no documented independent signers.</td><td><code>0x23172a552bed9b521dbbaa2eee9331e16d73865c</code> (<a href="https://debank.com/profile/0x23172a552bed9b521dbbaa2eee9331e16d73865c" rel="noopener noreferrer"><strong>DeBank</strong></a>)</td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td>2022-09-22 00:00 UTC</td><td>Governance</td><td>Second community governance proposal published on spacommunity.eth with no execution by protocol operators.</td><td><code>0x4996f5b5d6e33ed34638ffcc4dda7d20557b11193260b773eae133c689b63a09</code> (<a href="https://snapshot.org/#/spacommunity.eth/proposal/0x4996f5b5d6e33ed34638ffcc4dda7d20557b11193260b773eae133c689b63a09" rel="noopener noreferrer"><strong>Snapshot</strong></a>)</td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td>2023-05-12 00:00 UTC</td><td>Legal</td><td>Assessment of judicial freeze mechanisms: address-level USDC freezes via Circle versus non-freezable DAI contracts.</td><td>n/a</td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td>2023-05-24 15:03 UTC</td><td>Bridge</td><td>Multichain stalls begin: DeBank history tracking on treasury-linked profiles and proposals to migrate out of Fantom.</td><td><code>0x61df5875063a00de915513c408804c35c18713a8</code> (<a href="https://debank.com/profile/0x61df5875063a00de915513c408804c35c18713a8/history" rel="noopener noreferrer"><strong>DeBank</strong></a>)</td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td>2023-06-04 09:24:23 UTC</td><td>Tracing</td><td>Four Ethereum settlements between 09:24:23 and 09:37:35 UTC (blocks 17406340 to 17406406) deliver 2,397,600 DAI net (99,900, 799,200, 799,200, and 699,300 DAI after 0.1% bridge fee on 2.4M DAI gross; posted live between 09:30 and 09:37 UTC).</td><td><code>0xdfde8f342d1d338aa21d58d64e611cca32c8dcaa0d269a7f3af423ee4b5f360b</code> (<a href="https://etherscan.io/tx/0xdfde8f342d1d338aa21d58d64e611cca32c8dcaa0d269a7f3af423ee4b5f360b" rel="noopener noreferrer"><strong>Etherscan</strong></a>)</td><td><span class="badge badge-proven">Proven on-chain</span></td></tr><tr><td>2023-06-04 09:41 UTC</td><td>Bridge</td><td>Archived inspection reported 22M DAI on 0xc564ee9f21ed8a2d8e7e76c085740d5e4c5fafbe omitted by the Multichain web UI (historical block state requires an archive node; live latest check on 2026-12-03 shows 650.95 DAI remaining).</td><td><code>0xc564ee9f21ed8a2d8e7e76c085740d5e4c5fafbe</code> (<a href="https://etherscan.io/token/0x6b175474e89094c44da98b954eedeac495271d0f?a=0xc564ee9f21ed8a2d8e7e76c085740d5e4c5fafbe" rel="noopener noreferrer"><strong>Etherscan</strong></a>)</td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td>2023-06-07 04:44:43 UTC</td><td>Tracing</td><td>Verified Fantom DAI transfer of 6,000,000 DAI settled at block 63705283 (token 0x8d11ec38a3eb5e956b052f67da8bdc9bef8abf3e).</td><td><code>0xb02f3ff01dc8c1f56270db5e978bebf1f22a1f350a64f47e7672650b1e43ba5a</code> (<a href="https://ftmscan.com/tx/0xb02f3ff01dc8c1f56270db5e978bebf1f22a1f350a64f47e7672650b1e43ba5a" rel="noopener noreferrer"><strong>FtmScan</strong></a>)</td><td><span class="badge badge-proven">Proven on-chain</span></td></tr><tr><td>2023-06-07 06:13 UTC</td><td>Treasury</td><td>Archived community estimate places remaining Fantom exposure at 1.4M USD to bridge and 500K USD in FTM.</td><td>n/a</td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td>2023-07-14 00:00 UTC</td><td>Bridge</td><td>Terminal Multichain collapse: Fantom to Ethereum exits halt and bridged USDC depegs below 0.10 USD.</td><td>n/a</td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td>2023-08-07 10:30:23 UTC</td><td>Tracing</td><td>Verified Ethereum transfer of 500,000 DAI settled at block 17862471 (logged at 10:31 UTC during post-collapse monitoring).</td><td><code>0xa4ecdf9955ee832225ea4d3c44ff5bd9aa081a118aeefaf5caec1836e531751a</code> (<a href="https://etherscan.io/tx/0xa4ecdf9955ee832225ea4d3c44ff5bd9aa081a118aeefaf5caec1836e531751a" rel="noopener noreferrer"><strong>Etherscan</strong></a>)</td><td><span class="badge badge-proven">Proven on-chain</span></td></tr></tbody></table></div>
+<h2 id="public-on-chain-evidence-ledger">Public on-chain evidence ledger</h2>
+<div class="table-wrap"><table><thead><tr><th>ID</th><th>Chain</th><th>Kind</th><th>Role</th><th>Full identifier</th><th>Amount / asset</th><th>Explorer</th><th>Evidence tier</th></tr></thead><tbody><tr><td><code>E01</code></td><td>Fantom</td><td><code>tx</code></td><td>Fantom USDC transfer on 2021-12-05 (cited in Aug 2022 LBP dispute; wallet attribution archived)</td><td><code>0x08219e2e935cfd461da61fa88d5993a319abaced1068eaf9b0db9bfd2756f35b</code></td><td>5042918.28 USDC (Fantom)</td><td><a href="https://ftmscan.com/tx/0x08219e2e935cfd461da61fa88d5993a319abaced1068eaf9b0db9bfd2756f35b" rel="noopener noreferrer"><strong>FtmScan</strong></a></td><td><span class="badge badge-proven">Proven on-chain</span></td></tr><tr><td><code>E02</code></td><td>Fantom</td><td><code>multisig</code></td><td>Undocumented 3/5 multisig signer 1/5</td><td><code>0x23172a552bed9b521dbbaa2eee9331e16d73865c</code></td><td>n/a</td><td><a href="https://debank.com/profile/0x23172a552bed9b521dbbaa2eee9331e16d73865c" rel="noopener noreferrer"><strong>DeBank</strong></a></td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td><code>E03</code></td><td>Fantom</td><td><code>multisig</code></td><td>Undocumented 3/5 multisig signer 2/5</td><td><code>0x2e6d1acc9be3da65e4990fb7231b5a00e92a29e4</code></td><td>n/a</td><td><a href="https://debank.com/profile/0x2e6d1acc9be3da65e4990fb7231b5a00e92a29e4" rel="noopener noreferrer"><strong>DeBank</strong></a></td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td><code>E04</code></td><td>Fantom</td><td><code>multisig</code></td><td>Undocumented 3/5 multisig signer 3/5</td><td><code>0x40803cf8929cf230d20f7a5e22bda9bf565e0158</code></td><td>n/a</td><td><a href="https://debank.com/profile/0x40803cf8929cf230d20f7a5e22bda9bf565e0158" rel="noopener noreferrer"><strong>DeBank</strong></a></td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td><code>E05</code></td><td>Fantom</td><td><code>multisig</code></td><td>Undocumented 3/5 multisig signer 4/5</td><td><code>0x1f6f6f5778a1f064d080803271a8826bd04c641b</code></td><td>n/a</td><td><a href="https://debank.com/profile/0x1f6f6f5778a1f064d080803271a8826bd04c641b" rel="noopener noreferrer"><strong>DeBank</strong></a></td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td><code>E06</code></td><td>Fantom</td><td><code>multisig</code></td><td>Undocumented 3/5 multisig signer 5/5</td><td><code>0xd13e25f7fa66281b7d2c14755642a8aac7f794c5</code></td><td>n/a</td><td><a href="https://debank.com/profile/0xd13e25f7fa66281b7d2c14755642a8aac7f794c5" rel="noopener noreferrer"><strong>DeBank</strong></a></td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td><code>E07</code></td><td>EVM</td><td><code>wallet</code></td><td>Treasury history tracked in May 2023 (profile 1)</td><td><code>0x61df5875063a00de915513c408804c35c18713a8</code></td><td>n/a</td><td><a href="https://debank.com/profile/0x61df5875063a00de915513c408804c35c18713a8/history" rel="noopener noreferrer"><strong>DeBank</strong></a></td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td><code>E08</code></td><td>EVM</td><td><code>wallet</code></td><td>Treasury history tracked in May 2023 (profile 2)</td><td><code>0xde110ff708176f50ac1640abd53663b36cef31e4</code></td><td>n/a</td><td><a href="https://debank.com/profile/0xde110ff708176f50ac1640abd53663b36cef31e4/history" rel="noopener noreferrer"><strong>DeBank</strong></a></td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td><code>E09</code></td><td>Ethereum</td><td><code>proposal</code></td><td>Official SPEX proposal (spartacusdao.eth)</td><td><code>0xc7075024ed83278a27a846d394abbbd015950af5c314a4c0d5dfaf023c081ff9</code></td><td>n/a</td><td><a href="https://snapshot.org/#/spartacusdao.eth/proposal/0xc7075024ed83278a27a846d394abbbd015950af5c314a4c0d5dfaf023c081ff9" rel="noopener noreferrer"><strong>Snapshot</strong></a></td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td><code>E10</code></td><td>Ethereum</td><td><code>proposal</code></td><td>Community proposal #1 (spacommunity.eth)</td><td><code>0x5cabc33948f2000b837016f02b74ca4276f2d76cab77c85a27d87dd08dd6b17e</code></td><td>n/a</td><td><a href="https://snapshot.org/#/spacommunity.eth/proposal/0x5cabc33948f2000b837016f02b74ca4276f2d76cab77c85a27d87dd08dd6b17e" rel="noopener noreferrer"><strong>Snapshot</strong></a></td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td><code>E11</code></td><td>Ethereum</td><td><code>proposal</code></td><td>Community proposal #2 (spacommunity.eth)</td><td><code>0x4996f5b5d6e33ed34638ffcc4dda7d20557b11193260b773eae133c689b63a09</code></td><td>n/a</td><td><a href="https://snapshot.org/#/spacommunity.eth/proposal/0x4996f5b5d6e33ed34638ffcc4dda7d20557b11193260b773eae133c689b63a09" rel="noopener noreferrer"><strong>Snapshot</strong></a></td><td><span class="badge badge-archive">Observed archive</span></td></tr><tr><td><code>E12</code></td><td>Ethereum</td><td><code>tx</code></td><td>DAI bridge transfer Fantom to Ethereum (09:27:35 UTC)</td><td><code>0x455752d64c65139d8d37441f915ada2a21597444e8f8f958f097a2caa9ce582e</code></td><td>799200 DAI net (800K gross)</td><td><a href="https://etherscan.io/tx/0x455752d64c65139d8d37441f915ada2a21597444e8f8f958f097a2caa9ce582e" rel="noopener noreferrer"><strong>Etherscan</strong></a></td><td><span class="badge badge-proven">Proven on-chain</span></td></tr><tr><td><code>E13</code></td><td>Ethereum</td><td><code>tx</code></td><td>DAI bridge transfer Fantom to Ethereum (09:24:23 UTC)</td><td><code>0xdfde8f342d1d338aa21d58d64e611cca32c8dcaa0d269a7f3af423ee4b5f360b</code></td><td>99900 DAI net (100K gross)</td><td><a href="https://etherscan.io/tx/0xdfde8f342d1d338aa21d58d64e611cca32c8dcaa0d269a7f3af423ee4b5f360b" rel="noopener noreferrer"><strong>Etherscan</strong></a></td><td><span class="badge badge-proven">Proven on-chain</span></td></tr><tr><td><code>E14</code></td><td>Ethereum</td><td><code>tx</code></td><td>DAI bridge transfer Fantom to Ethereum (09:32:23 UTC)</td><td><code>0x9ed4233edd53e0e063a5847eb592da8b39f0c1b8c83d18b5d016249cb205b527</code></td><td>799200 DAI net (800K gross)</td><td><a href="https://etherscan.io/tx/0x9ed4233edd53e0e063a5847eb592da8b39f0c1b8c83d18b5d016249cb205b527" rel="noopener noreferrer"><strong>Etherscan</strong></a></td><td><span class="badge badge-proven">Proven on-chain</span></td></tr><tr><td><code>E15</code></td><td>Ethereum</td><td><code>tx</code></td><td>DAI bridge transfer Fantom to Ethereum (09:37:35 UTC)</td><td><code>0x648d20b934c49d1e9308ebeb4847ea189eafd946a7b2e7e84e52c26d1f24700f</code></td><td>699300 DAI net (700K gross)</td><td><a href="https://etherscan.io/tx/0x648d20b934c49d1e9308ebeb4847ea189eafd946a7b2e7e84e52c26d1f24700f" rel="noopener noreferrer"><strong>Etherscan</strong></a></td><td><span class="badge badge-proven">Proven on-chain</span></td></tr><tr><td><code>E16</code></td><td>Ethereum</td><td><code>token</code></td><td>Canonical Ethereum DAI token contract (live latest totalSupply check)</td><td><code>0x6b175474e89094c44da98b954eedeac495271d0f</code></td><td>4299629690.44 DAI supply at latest (2026-12-03)</td><td><a href="https://etherscan.io/token/0x6b175474e89094c44da98b954eedeac495271d0f" rel="noopener noreferrer"><strong>Etherscan</strong></a></td><td><span class="badge badge-proven">Proven on-chain</span></td></tr><tr><td><code>E17</code></td><td>Ethereum</td><td><code>pool</code></td><td>Multichain Ethereum DAI custody address (live latest balance proven; 22M DAI on 2023-06-04 archived)</td><td><code>0xc564ee9f21ed8a2d8e7e76c085740d5e4c5fafbe</code></td><td>650.95 DAI at latest (2026-12-03)</td><td><a href="https://etherscan.io/token/0x6b175474e89094c44da98b954eedeac495271d0f?a=0xc564ee9f21ed8a2d8e7e76c085740d5e4c5fafbe" rel="noopener noreferrer"><strong>Etherscan</strong></a></td><td><span class="badge badge-proven">Proven on-chain</span></td></tr><tr><td><code>E18</code></td><td>Fantom</td><td><code>tx</code></td><td>Fantom 6M DAI transfer on 2023-06-07 (1.4M USD and 500K USD FTM residual estimate archived separately)</td><td><code>0xb02f3ff01dc8c1f56270db5e978bebf1f22a1f350a64f47e7672650b1e43ba5a</code></td><td>6000000 DAI (Fantom)</td><td><a href="https://ftmscan.com/tx/0xb02f3ff01dc8c1f56270db5e978bebf1f22a1f350a64f47e7672650b1e43ba5a" rel="noopener noreferrer"><strong>FtmScan</strong></a></td><td><span class="badge badge-proven">Proven on-chain</span></td></tr><tr><td><code>E19</code></td><td>Ethereum</td><td><code>tx</code></td><td>Ethereum 500K DAI transfer tracked on 2023-08-07</td><td><code>0xa4ecdf9955ee832225ea4d3c44ff5bd9aa081a118aeefaf5caec1836e531751a</code></td><td>500000 DAI</td><td><a href="https://etherscan.io/tx/0xa4ecdf9955ee832225ea4d3c44ff5bd9aa081a118aeefaf5caec1836e531751a" rel="noopener noreferrer"><strong>Etherscan</strong></a></td><td><span class="badge badge-proven">Proven on-chain</span></td></tr></tbody></table></div>
+<h2 id="verified-facts-vs-open-questions">Verified facts vs open questions</h2>
+<h3 id="verified-or-archived-public-facts">Verified or archived public facts</h3>
+<p>All 19 rows in <code>data/ledger_checks.csv</code> record full 42-character or 66-character hexadecimal protocol identifiers observed during the 2021 to 2023 window across Fantom, Ethereum, and Snapshot. On <code>2026-12-03</code>, running <code>verification/verify_readonly.py --live</code> verified 9 entries directly on-chain: 7 receipts with exact <code>status=0x1</code>, block numbers, token contracts, and raw ERC-20 <code>Transfer</code> amounts (<code>E01</code> <code>5,042,918.28</code> Fantom <code>USDC</code> at block <code>24055657</code>; <code>E13</code>, <code>E12</code>, <code>E14</code>, <code>E15</code> totaling <code>2,397,600 DAI</code> net across Ethereum blocks <code>17406340</code> to <code>17406406</code>; <code>E18</code> <code>6,000,000</code> Fantom <code>DAI</code> at block <code>63705283</code>; <code>E19</code> <code>500,000</code> Ethereum <code>DAI</code> at block <code>17862471</code>) plus 2 live <code>latest</code> contract calls (<code>E16</code> <code>DAI</code> total supply and <code>E17</code> showing <code>650.95 DAI</code> remaining on <code>0xc564ee9f21ed8a2d8e7e76c085740d5e4c5fafbe</code>).</p>
+<h3 id="open-questions-and-verification-scope">Open questions and verification scope</h3>
+<p>The historical <code>22M DAI</code> balance reported on <code>2023-06-04</code> and its omission from the Multichain web UI remain tagged <code>Observed archive</code> in <code>data/timeline_events.csv</code>, because public non-archive RPC endpoints return <code>HTTP 403</code> on historical block state queries (<code>block 17406406</code>). Likewise, wallet attribution for <code>E01</code>, the June 7 <code>1.4M USD</code> residual treasury estimate, the five multisig signer addresses (<code>E02</code> to <code>E06</code>), two historical DeBank profiles (<code>E07</code>, <code>E08</code>), and three Snapshot proposals (<code>E09</code> to <code>E11</code>) remain <code>Observed archive</code>. Off-chain community discussions, private messages, and non-protocol wallets stay excluded from this public dossier.</p>
+<h2 id="reproducible-read-only-verification">Reproducible read-only verification</h2>
+<p>Preview the planned JSON-RPC queries without opening any network connection:</p>
+<pre><code>python3 verification/verify_readonly.py --ledger data/ledger_checks.csv --dry-run</code></pre>
+<p>Run live read-only queries against whitelisted public Ethereum and Fantom RPC endpoints to verify receipt statuses, block numbers, and exact ERC-20 <code>Transfer</code> logs:</p>
+<pre><code>python3 verification/verify_readonly.py --ledger data/ledger_checks.csv --live</code></pre></main>
+<footer><span>Public defensive write-up (tokenoverflow.xyz)</span><span>Read-only public ledger analysis</span></footer>
+</article>
 </body>
 </html>
