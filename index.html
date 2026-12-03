@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>On-chain treasury analysis methodology: Spartacus Deflect and Multichain (2023)</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-tint: #eef3f8;
+      --ink: #101926;
+      --ink-secondary: #394b61;
+      --ink-muted: #51637a;
+      --accent: #0f4c75;
+      --accent-hover: #093554;
+      --selection-bg: #cfe4f5;
+      --border: #d7e0eb;
+      --border-strong: #b8c7d9;
+      --code-bg: #edf2f7;
+      --shadow: 0 10px 30px rgba(16, 25, 38, 0.05);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b111a;
+        --surface: #111a27;
+        --surface-tint: #172334;
+        --ink: #e7eef7;
+        --ink-secondary: #aec0d6;
+        --ink-muted: #8fa3bd;
+        --accent: #7cc4fa;
+        --accent-hover: #a8daff;
+        --selection-bg: #1f4568;
+        --border: #223146;
+        --border-strong: #324763;
+        --code-bg: #182536;
+        --shadow: 0 14px 36px rgba(0, 0, 0, 0.32);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scrollbar-color: var(--border-strong) var(--bg);
+    }
+
+    ::selection {
+      background: var(--selection-bg);
+      color: var(--ink);
+    }
+
+    body {
+      margin: 0;
+      padding: 2.5rem 1.25rem 4.5rem;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 1rem;
+      line-height: 1.68;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    article {
+      max-width: 52rem;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      padding: 3rem 3.25rem;
+    }
+
+    header {
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.75rem;
+    }
+
+    h1 {
+      font-size: clamp(1.55rem, 2.6vw, 2.05rem);
+      line-height: 1.22;
+      letter-spacing: -0.022em;
+      text-wrap: balance;
+      margin: 0 0 0.85rem;
+      color: var(--ink);
+    }
+
+    .lede {
+      max-width: 68ch;
+      color: var(--ink-secondary);
+      font-size: 1.05rem;
+      margin: 0 0 1.15rem;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem 1.4rem;
+      font-size: 0.86rem;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    nav.toc {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem 0.85rem;
+      padding: 0.7rem 0.95rem;
+      margin: 0 0 1.75rem;
+      background: var(--surface-tint);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.85rem;
+    }
+
+    nav.toc span {
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.22em;
+      transition: color 140ms ease;
+    }
+
+    a:hover {
+      color: var(--accent-hover);
+    }
+
+    a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+      border-radius: 3px;
+    }
+
+    h2 {
+      font-size: 1.28rem;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      text-wrap: balance;
+      margin: 2.6rem 0 0.75rem;
+      padding-bottom: 0.4rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h3 {
+      font-size: 1.05rem;
+      line-height: 1.35;
+      text-wrap: balance;
+      margin: 1.75rem 0 0.5rem;
+      color: var(--ink);
+    }
+
+    p, li {
+      max-width: 70ch;
+      color: var(--ink-secondary);
+    }
+
+    p {
+      margin: 0 0 1rem;
+    }
+
+    ul, ol {
+      margin: 0 0 1.15rem;
+      padding-left: 1.35rem;
+    }
+
+    li {
+      margin-bottom: 0.5rem;
+    }
+
+    strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86em;
+      background: var(--code-bg);
+      color: var(--ink);
+      padding: 0.12rem 0.34rem;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .scope-box {
+      background: var(--surface-tint);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 1rem 1.2rem;
+      margin: 0 0 1.75rem;
+    }
+
+    .scope-box p {
+      margin: 0;
+      font-size: 0.94rem;
+      max-width: 72ch;
+    }
+
+    figure.diagram {
+      margin: 1.5rem 0 1.8rem;
+      padding: 1.15rem 1rem 0.9rem;
+      background: var(--surface-tint);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+
+    figure.diagram svg {
+      display: block;
+      width: 100%;
+      min-width: 560px;
+      height: auto;
+      color: var(--ink);
+    }
+
+    figcaption {
+      margin-top: 0.65rem;
+      font-size: 0.83rem;
+      color: var(--ink-muted);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin: 1.15rem 0 1.5rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.91rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.7rem 0.8rem;
+      border: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--ink-secondary);
+    }
+
+    th {
+      background: var(--code-bg);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    th:nth-child(3),
+    td:nth-child(3) {
+      white-space: nowrap;
+    }
+
+    footer {
+      margin-top: 2.8rem;
+      padding-top: 1.1rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--ink-muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+    }
+
+    @media (max-width: 680px) {
+      body {
+        padding: 1rem 0.65rem 2.5rem;
+      }
+      article {
+        padding: 1.5rem 1.25rem;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      article {
+        box-shadow: none;
+        border: none;
+        padding: 0;
+        max-width: 100%;
+      }
+      nav.toc {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <article>
+    <header>
+      <h1>On-chain treasury analysis methodology: Spartacus Deflect and the Multichain bridge incident</h1>
+      <p class="lede">Repeatable read-only workflow for tracing protocol treasury positions, uncovering off-UI liquidity, and isolating cross-chain bridge exposure using public EVM explorers and verified contract state.</p>
+      <div class="meta">
+        <span>Incident window: May to August 2023</span>
+        <span>Primary sources: Etherscan, EVM explorers, DeBank</span>
+        <span>Portfolio: tokenoverflow.xyz</span>
+      </div>
+    </header>
+
+    <nav class="toc" aria-label="Document sections">
+      <span>Contents:</span>
+      <a href="#scope">Scope</a>
+      <a href="#blind-spots">Bridge blind spots</a>
+      <a href="#methodology">Methodology</a>
+      <a href="#classification">Classification</a>
+      <a href="#recommendations">Recommendations</a>
+      <a href="#legal-context">Legal actions</a>
+      <a href="#takeaways">Takeaways</a>
+    </nav>
+
+    <section id="scope">
+      <div class="scope-box">
+        <p><strong>Disclosure and anonymization boundary:</strong> This note documents a public, read-only investigation methodology applied during the May to August 2023 Multichain disruption affecting Spartacus Deflect. Personal wallet addresses, historical handles, private messages, and attribution to natural persons are excluded. Technical findings and defensive proposals were shared publicly on the protocol's community Discord server alongside collective token-holder governance tracking and legal action efforts, without claiming any smart contract audit or legal counsel role.</p>
+      </div>
+    </section>
+
+    <section id="blind-spots">
+      <h2>Why bridge failures create treasury blind spots</h2>
+      <p>When cross-chain bridge routers stall or lose backing custody, protocol treasuries holding bridged assets run into two immediate visibility gaps:</p>
+      <ol>
+        <li>Hosted front-end dashboards only query a static list of active contracts. Legacy liquidity pools, staking gauges, and older treasury vaults drop off the web interface while still holding capital on-chain.</li>
+        <li>Portfolio views group tokens by ticker symbol rather than contract address, mixing redeemable canonical reserves with Multichain-bridged wrappers whose backing on the origin chain is impaired.</li>
+      </ol>
+      <p>Evaluating real treasury exposure during the Multichain crisis required setting front-end summaries aside and rebuilding state directly from raw event logs and contract storage.</p>
+    </section>
+
+    <section id="methodology">
+      <h2>Read-only on-chain methodology</h2>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 132" role="img" aria-labelledby="flow-title">
+          <title id="flow-title">Read-only reconciliation pipeline from public treasury addresses to defensive recommendations</title>
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="currentColor" opacity="0.7" />
+            </marker>
+          </defs>
+          <rect x="8" y="22" width="162" height="86" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.25" />
+          <text x="89" y="49" text-anchor="middle" font-size="12" font-weight="600" fill="currentColor">1. Public addresses</text>
+          <text x="89" y="69" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.78">DeBank discovery</text>
+          <text x="89" y="86" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.78">vs Etherscan logs</text>
+
+          <line x1="170" y1="65" x2="198" y2="65" stroke="currentColor" stroke-opacity="0.6" stroke-width="1.25" marker-end="url(#arrow)" />
+
+          <rect x="202" y="22" width="174" height="86" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.25" />
+          <text x="289" y="49" text-anchor="middle" font-size="12" font-weight="600" fill="currentColor">2. Off-UI trace</text>
+          <text x="289" y="69" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.78">Internal tx &amp; ERC-20</text>
+          <text x="289" y="86" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.78">unredeemed LP shares</text>
+
+          <line x1="376" y1="65" x2="404" y2="65" stroke="currentColor" stroke-opacity="0.6" stroke-width="1.25" marker-end="url(#arrow)" />
+
+          <rect x="408" y="22" width="168" height="86" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.25" />
+          <text x="492" y="49" text-anchor="middle" font-size="12" font-weight="600" fill="currentColor">3. Verified state</text>
+          <text x="492" y="69" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.78">Read Contract calls</text>
+          <text x="492" y="86" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.78">token0 / token1 check</text>
+
+          <line x1="576" y1="65" x2="604" y2="65" stroke="currentColor" stroke-opacity="0.6" stroke-width="1.25" marker-end="url(#arrow)" />
+
+          <rect x="608" y="22" width="144" height="86" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.25" />
+          <text x="680" y="49" text-anchor="middle" font-size="12" font-weight="600" fill="currentColor">4. Hardening</text>
+          <text x="680" y="69" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.78">Isolate AMM risk</text>
+          <text x="680" y="86" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.78">revoke approvals</text>
+        </svg>
+        <figcaption>Reconciliation workflow separating indexer leads from state proven directly on verified contracts.</figcaption>
+      </figure>
+
+      <h3>Step 1: Reconciling Etherscan logs against DeBank discovery</h3>
+      <p>Start from publicly documented treasury, multisig, and timelock addresses and compare two complementary data layers:</p>
+      <ul>
+        <li>DeBank offers fast multi-chain discovery across EVM networks, surfacing indexed liquidity pools and lending positions tied to an address. Treat every aggregator figure as an initial lead (<code>observed via third-party indexer</code>) until confirmed on the block explorer.</li>
+        <li>Etherscan (and compatible EVM explorers) provides the authoritative event log. Review external transactions, <code>Internal Transactions</code> (where multisig <code>execTransaction</code> calls and router interactions settle), and <code>Token Transfers (ERC-20)</code> in chronological sequence.</li>
+      </ul>
+      <p>Whenever an ERC-20 <code>Transfer</code> history shows LP tokens or staking receipts entering a treasury wallet without a matching outbound exit or burn to the zero address, yet the position is absent from both the protocol UI and DeBank, flag that contract for direct inspection.</p>
+
+      <h3>Step 2: Locating off-UI liquidity and reading verified contracts</h3>
+      <p>During the Spartacus Deflect review, treasury-linked liquidity remained deployed on-chain outside the hosted web interface. Surfacing and qualifying those positions relies on four steps:</p>
+      <ol>
+        <li>Reconstruct net token balances from raw <code>Transfer</code> events to isolate unredeemed LP shares, vault receipts, and gauge deposits.</li>
+        <li>Read verified smart contract code to trace funds during investigations: inspect verified Solidity source files on the explorer to map state variables, deposit accounting, and withdrawal permissions (<code>owner</code>, <code>governance</code>, <code>treasury</code>, or multisig roles).</li>
+        <li>Query live storage through the explorer's <code>Read Contract</code> interface (<code>token0</code>, <code>token1</code>, <code>getReserves</code>, <code>totalSupply</code>, <code>balanceOf</code>, <code>userInfo</code>) to establish exact holdings (<code>proven on-chain</code>).</li>
+        <li>Assess constant-product AMM contagion risk: when an off-UI liquidity pool pairs a healthy reserve asset with an impaired Multichain-bridged token, arbitrageurs selling the devalued bridged wrapper into the <code>x * y = k</code> pool drain the healthy asset until governance withdraws the LP position.</li>
+      </ol>
+    </section>
+
+    <section id="classification">
+      <h2>Evidence grading and exposure classification</h2>
+      <p>Separating verified contract reads from third-party summaries keeps community reporting factual during fast-moving bridge incidents:</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Exposure class</th>
+              <th>Verification method</th>
+              <th>Evidence tier</th>
+              <th>Defensive priority</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Canonical liquid reserves</strong></td>
+              <td>Direct <code>balanceOf</code> read on canonical token contract held by verified multisig</td>
+              <td>Proven on-chain</td>
+              <td>Maintain signer thresholds and monitor outbound transfers</td>
+            </tr>
+            <tr>
+              <td><strong>Off-UI LP or staked positions</strong></td>
+              <td>Positive <code>balanceOf</code> or <code>userInfo</code> on verified pair or gauge omitted by front-end UI</td>
+              <td>Proven on-chain</td>
+              <td>Document publicly; prioritize withdrawal if paired with bridge-impaired assets</td>
+            </tr>
+            <tr>
+              <td><strong>Multichain-exposed tokens</strong></td>
+              <td>Underlying token contract minted by or dependent on Multichain custody (<code>token0</code> / <code>token1</code> check)</td>
+              <td>Proven on-chain</td>
+              <td>Segregate in treasury reporting; avoid counting at par with canonical assets</td>
+            </tr>
+            <tr>
+              <td><strong>Residual ERC-20 allowances</strong></td>
+              <td>Non-zero <code>allowance(treasury, spender)</code> pointing to legacy routers or bridge contracts</td>
+              <td>Proven on-chain</td>
+              <td>Queue revocation via multisig to close secondary drain paths</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="recommendations">
+      <h2>Defensive hardening and public community sharing</h2>
+      <p>During the May to August 2023 Spartacus Deflect review, treasury protection proposals grounded in the Etherscan and DeBank findings were shared publicly on the protocol's community Discord server so token holders and contributors could act on verified on-chain positions, including off-UI liquidity.</p>
+      <p>As a general defensive playbook for any DAO or protocol treasury facing a cross-chain bridge failure, verified ledger findings translate into four standard hardening actions:</p>
+      <ol>
+        <li>Publish a complete, explorer-linked inventory of treasury multisigs, active vaults, and off-UI liquidity contracts so stakeholders can verify reserves independently of the hosted front-end.</li>
+        <li>Isolate healthy reserves from bridge-impaired AMM pools via authorized governance or multisig withdrawals where contract permissions allow, stopping constant-product arbitrage leakage.</li>
+        <li>Revoke residual ERC-20 token approvals granted to impaired bridge routers and deprecated intermediate contracts.</li>
+        <li>Maintain least-privilege multisig hygiene by auditing signer thresholds, separating routine operational wallets from treasury custody, and documenting direct <code>Read Contract</code> verification calls as a permanent fallback.</li>
+      </ol>
+    </section>
+
+    <section id="legal-context">
+      <h2>Collective holder legal actions and asset-preservation constraints</h2>
+      <p>Beyond technical treasury monitoring during the Multichain bridge disruption, the Spartacus incident involved a token-holder collective pursuing legal actions over unilateral treasury control and governance non-enforcement. The contribution documented here remained strictly technical and analytical (on-chain treasury tracing and governance monitoring), without acting as legal counsel or a solo plaintiff.</p>
+      <p>From an investigation and asset-recovery perspective, documenting on-chain holdings during an active dispute requires separating technical custody properties from judicial enforceability:</p>
+      <ul>
+        <li><strong>Issuer-level freeze vs non-freezable assets:</strong> Centrally administered stablecoins such as USDC can be frozen at a targeted wallet address by their issuer (Circle) pursuant to a court order, whereas decentralized stablecoins such as DAI cannot be frozen at the token contract level.</li>
+        <li><strong>Cross-border enforcement and evidentiary discipline:</strong> Because cross-border recovery depends on verifiable ledger records and judicial orders, every treasury flow, multisig interaction, and bridged transfer must be anchored to raw block-explorer transaction hashes and verified contract reads rather than mutable front-end screenshots.</li>
+        <li><strong>Public preservation of governance records:</strong> Archiving ignored Snapshot votes, treasury transfer sequences, and off-UI liquidity proofs protects holders against disputed narratives while avoiding unfounded attribution to natural persons.</li>
+      </ul>
+    </section>
+
+    <section id="takeaways">
+      <h2>Operational takeaways</h2>
+      <p>Front-end dashboards and portfolio indexers speed up initial discovery, yet neither substitutes for raw <code>Transfer</code> logs and <code>Internal Transactions</code> during a cross-chain bridge failure. Verifying underlying token contracts by full address rather than ticker symbol avoids conflating canonical reserves with impaired bridged wrappers, while surfacing off-UI liquidity early closes silent AMM arbitrage exposure before recoverable assets are depleted. When governance disputes escalate into collective legal proceedings, strict evidence grading and clear separation between freezable and non-freezable on-chain assets become essential to preserving actionable records.</p>
+    </section>
+
+    <footer>
+      <span>Public defensive methodology note maintained at <code>tokenoverflow.xyz</code></span>
+      <span>Read-only analysis of public ledger data</span>
+    </footer>
+  </article>
+</body>
+</html>
